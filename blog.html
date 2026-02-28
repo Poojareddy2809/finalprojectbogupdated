@@ -1,0 +1,2273 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vicharvani | Insightful Blog</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- PDF.js for generating thumbnails -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    </script>
+
+    <!-- Supabase JS Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- Google Fonts -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap"
+        rel="stylesheet">
+
+    <style>
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --glass-blur: 16px;
+            --primary: #d97706;
+            --secondary: #92400e;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: #0c0a09;
+            background-image:
+                radial-gradient(at 50% 0%, rgba(217, 119, 6, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(28, 25, 23, 1) 0px, transparent 50%);
+            color: #e7e5e4;
+            overflow-x: hidden;
+        }
+
+        h1,
+        h2,
+        h3,
+        .serif {
+            font-family: 'Playfair Display', serif;
+        }
+
+        /* Glassmorphism Utilities */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(var(--glass-blur));
+            -webkit-backdrop-filter: blur(var(--glass-blur));
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .glass-button {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(4px);
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .glass-button:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+            box-shadow: 0 0 15px rgba(217, 119, 6, 0.3);
+        }
+
+        .glass-input {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--glass-border);
+            color: white;
+            transition: all 0.3s ease;
+        }
+
+        .glass-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.2);
+        }
+
+        /* Background Animation */
+        .orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(100px);
+            z-index: -1;
+            animation: float 10s infinite ease-in-out;
+            opacity: 0.4;
+        }
+
+        .orb-1 {
+            width: 400px;
+            height: 400px;
+            background: #b45309;
+            top: -100px;
+            left: -100px;
+            opacity: 0.3;
+        }
+
+        .orb-2 {
+            width: 300px;
+            height: 300px;
+            background: #78350f;
+            bottom: -50px;
+            right: -50px;
+            animation-delay: -5s;
+            opacity: 0.3;
+        }
+
+        .orb-3 {
+            width: 200px;
+            height: 200px;
+            background: #fbbf24;
+            top: 40%;
+            left: 40%;
+            animation-duration: 15s;
+            opacity: 0.15;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translate(0, 0);
+            }
+
+            50% {
+                transform: translate(30px, -30px);
+            }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0c0a09;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #44403c;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #57534e;
+        }
+
+        /* Toast Notification */
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 8px;
+            padding: 16px;
+            position: fixed;
+            z-index: 100;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: opacity 0.3s, bottom 0.3s;
+        }
+
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+            bottom: 50px;
+        }
+
+        /* Masonry Grid Layout Fix */
+        .masonry-grid {
+            display: flex;
+            width: auto;
+            gap: 24px;
+        }
+
+        .masonry-col {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            min-width: 0;
+        }
+
+        @media (max-width: 768px) {
+            .masonry-grid {
+                flex-direction: column;
+            }
+        }
+
+        /* Card Hover Effects */
+        .post-card {
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .post-card:hover {
+            transform: translateY(-5px) scale(1.01);
+            z-index: 10;
+        }
+
+        /* Active Series Part Highlight */
+        .series-part-active {
+            border-color: #d97706 !important;
+            background-color: rgba(217, 119, 6, 0.05) !important;
+        }
+
+        /* Series Stack Effect */
+        .series-stack::before {
+            content: '';
+            position: absolute;
+            top: -4px;
+            left: 10px;
+            right: 10px;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px 16px 0 0;
+            z-index: -1;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .series-stack::after {
+            content: '';
+            position: absolute;
+            top: -8px;
+            left: 20px;
+            right: 20px;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 16px 16px 0 0;
+            z-index: -2;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+    </style>
+</head>
+
+<body class="antialiased selection:bg-amber-500 selection:text-white">
+
+    <!-- Background Orbs -->
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+
+
+    <!-- Fullscreen Media Modal -->
+    <div id="fullscreen-media-modal"
+        class="fixed inset-0 z-[200] bg-black/95 hidden flex flex-col items-center justify-center opacity-0 backdrop-blur-none">
+        <button onclick="closeFullscreenMedia()"
+            class="absolute top-6 right-6 text-white/70 hover:text-white hover:scale-110 transition-all z-[210] bg-black/20 p-2 rounded-full backdrop-blur-md border border-white/10">
+            <i data-lucide="x" class="w-8 h-8"></i>
+        </button>
+        <div id="fullscreen-content" class="w-full h-full flex items-center justify-center p-4 md:p-10 relative">
+            <!-- Content injected here -->
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="sticky top-0 z-50 glass-panel border-b-0 border-b-white/10 mb-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <!-- Logo & Back -->
+                <div class="flex items-center gap-4">
+                    <button onclick="window.history.back()"
+                        class="glass-button w-10 h-10 rounded-full flex items-center justify-center text-stone-400 hover:text-white transition-all"
+                        title="Go Back">
+                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    </button>
+                    <div class="flex items-center gap-3 cursor-pointer" onclick="window.scrollTo(0,0)">
+                        <div
+                            class="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-600 to-yellow-600 flex items-center justify-center shadow-lg shadow-amber-500/30">
+                            <i data-lucide="feather" class="text-white w-6 h-6"></i>
+                        </div>
+                        <span
+                            class="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-stone-400 serif tracking-wide">Vicharvani</span>
+                    </div>
+                </div>
+
+                <!-- Desktop Filters -->
+                <div
+                    class="hidden md:flex items-center gap-2 p-1 bg-black/20 rounded-full backdrop-blur-md border border-white/5">
+                    <button onclick="filterPosts('all')"
+                        class="filter-btn active px-4 py-1.5 rounded-full text-sm font-medium transition-all text-white bg-white/10"
+                        data-filter="all">All</button>
+                    <button onclick="filterPosts('image')"
+                        class="filter-btn px-4 py-1.5 rounded-full text-sm font-medium transition-all text-stone-400 hover:text-white hover:bg-white/5"
+                        data-filter="image">Images</button>
+                    <button onclick="filterPosts('video')"
+                        class="filter-btn px-4 py-1.5 rounded-full text-sm font-medium transition-all text-stone-400 hover:text-white hover:bg-white/5"
+                        data-filter="video">Videos</button>
+                    <button onclick="filterPosts('text')"
+                        class="filter-btn px-4 py-1.5 rounded-full text-sm font-medium transition-all text-stone-400 hover:text-white hover:bg-white/5"
+                        data-filter="text">Stories</button>
+                </div>
+
+                <!-- Actions -->
+                <div class="flex items-center gap-4">
+                    <!-- Admin Post Button (Initially Hidden) -->
+                    <button id="admin-post-btn" onclick="openModal()"
+                        class="hidden glass-button w-10 h-10 rounded-full flex items-center justify-center text-amber-500 hover:text-amber-300 border-amber-500/30 transition-all shadow-lg shadow-amber-900/20"
+                        title="Author Studio">
+                        <i data-lucide="pen-tool" class="w-5 h-5"></i>
+                    </button>
+
+                    <!-- Admin Readers Button -->
+                    <button id="admin-readers-btn" onclick="openReadersModal()"
+                        class="hidden glass-button w-10 h-10 rounded-full flex items-center justify-center text-sky-500 hover:text-sky-300 border-sky-500/30 transition-all shadow-lg shadow-sky-900/20 ml-2"
+                        title="View Readers">
+                        <i data-lucide="users" class="w-5 h-5"></i>
+                    </button>
+
+                    <!-- Auth Button -->
+                    <button id="auth-btn" onclick="openAuthModal()"
+                        class="glass-button w-10 h-10 rounded-full flex items-center justify-center text-stone-400 hover:text-white transition-all"
+                        title="Login">
+                        <i data-lucide="user" class="w-5 h-5"></i>
+                    </button>
+
+                    <!-- Functional Search Bar -->
+                    <div class="relative group">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i data-lucide="search"
+                                class="w-4 h-4 text-stone-400 group-focus-within:text-white transition-colors"></i>
+                        </div>
+                        <input type="text" oninput="handleSearch(this.value)" placeholder="Search..."
+                            class="glass-input pl-10 pr-4 py-2 rounded-full text-sm w-10 focus:w-48 md:w-32 md:focus:w-56 transition-all duration-300 bg-transparent border-transparent hover:bg-white/5 focus:bg-black/40 focus:border-white/10 cursor-pointer focus:cursor-text placeholder-transparent focus:placeholder-stone-500 focus:outline-none">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Filters -->
+        <div class="md:hidden px-4 pb-4 flex gap-2 overflow-x-auto no-scrollbar">
+            <button onclick="filterPosts('all')"
+                class="filter-btn-mobile whitespace-nowrap px-4 py-1.5 rounded-full text-sm font-medium bg-white/10 border border-white/10 text-white"
+                data-filter="all">All</button>
+            <button onclick="filterPosts('image')"
+                class="filter-btn-mobile whitespace-nowrap px-4 py-1.5 rounded-full text-sm font-medium bg-black/20 border border-transparent text-stone-400"
+                data-filter="image">Images</button>
+            <button onclick="filterPosts('video')"
+                class="filter-btn-mobile whitespace-nowrap px-4 py-1.5 rounded-full text-sm font-medium bg-black/20 border border-transparent text-stone-400"
+                data-filter="video">Videos</button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+        <div id="feed-grid" class="masonry-grid">
+            <div class="masonry-col" id="col-1"></div>
+            <div class="masonry-col hidden md:flex" id="col-2"></div>
+            <div class="masonry-col hidden lg:flex" id="col-3"></div>
+        </div>
+        <!-- Empty State -->
+        <div id="empty-state"
+            class="hidden flex-col items-center justify-center py-20 text-center animate-in fade-in duration-700">
+            <div class="w-20 h-20 rounded-full bg-white/5 flex items-center justify-center mb-6 ring-1 ring-white/10">
+                <i data-lucide="feather" class="w-10 h-10 text-stone-600"></i>
+            </div>
+            <h3 class="text-xl font-medium text-stone-300 serif">Vicharvani is waiting</h3>
+            <p class="text-stone-500 mt-2 max-w-sm">No posts yet. Stay tuned!</p>
+        </div>
+    </main>
+
+    <!-- Login Modal (Admin) -->
+    <div id="auth-modal" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeAuthModal()"></div>
+        <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full max-w-sm p-4">
+            <div class="glass-panel rounded-xl p-6">
+                <div class="text-center mb-6">
+                    <h2 class="text-xl font-bold text-white serif">Admin Access</h2>
+                    <p class="text-stone-400 text-sm">Sign in to manage posts.</p>
+                </div>
+                <form onsubmit="handleLogin(event)">
+                    <div class="space-y-4">
+                        <input type="email" id="auth-email" placeholder="Email"
+                            class="w-full glass-input rounded-xl px-4 py-3 text-sm placeholder-stone-500" required>
+                        <input type="password" id="auth-password" placeholder="Password"
+                            class="w-full glass-input rounded-xl px-4 py-3 text-sm placeholder-stone-500" required>
+                        <button type="submit"
+                            class="w-full bg-amber-600 hover:bg-amber-500 text-white font-medium py-3 rounded-xl transition-colors">Sign
+                            In</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reader Login Modal (Popup after 35s) -->
+    <div id="reader-login-modal" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-black/90 backdrop-blur-lg"></div> <!-- High opacity to block content -->
+        <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full max-w-sm p-4">
+            <div class="glass-panel rounded-xl p-6 relative">
+                <!-- Back Button -->
+                <button onclick="window.history.back()"
+                    class="absolute top-4 left-4 p-2 text-stone-500 hover:text-white transition-colors" title="Go Back">
+                    <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                </button>
+                <div class="text-center mb-6">
+                    <div
+                        class="w-12 h-12 rounded-full bg-gradient-to-tr from-amber-600 to-yellow-600 flex items-center justify-center mx-auto mb-3 shadow-lg shadow-amber-500/30">
+                        <i data-lucide="book-open" class="text-white w-6 h-6"></i>
+                    </div>
+                    <h2 class="text-xl font-bold text-white serif">Continue Reading</h2>
+                    <p class="text-stone-400 text-sm mt-1">Login as a Reader to access full content, comments, and
+                        sharing.</p>
+                </div>
+
+                <!-- Step 1: Details -->
+                <form id="reader-form-step1" onsubmit="handleReaderSendOtp(event)">
+                    <div class="space-y-4">
+                        <div>
+                            <input type="text" id="reader-name" placeholder="Your Name"
+                                class="w-full glass-input rounded-xl px-4 py-3 text-sm" required>
+                        </div>
+                        <div>
+                            <input type="email" id="reader-email" placeholder="Email ID"
+                                class="w-full glass-input rounded-xl px-4 py-3 text-sm" required>
+                        </div>
+                        <button type="submit"
+                            class="w-full bg-amber-600 hover:bg-amber-500 text-white font-medium py-3 rounded-xl transition-colors flex items-center justify-center gap-2">
+                            <span>Get OTP</span> <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Step 2: OTP -->
+                <form id="reader-form-step2" class="hidden" onsubmit="handleReaderVerifyOtp(event)">
+                    <div class="space-y-4">
+                        <div class="bg-amber-900/20 border border-amber-500/30 rounded-lg p-3 text-center">
+                            <p class="text-xs text-amber-200">OTP sent to <span id="display-email"
+                                    class="font-bold"></span></p>
+                            <p class="text-[10px] text-stone-400 mt-1">(Simulated: Enter any 4 digits)</p>
+                        </div>
+                        <input type="text" id="reader-otp" placeholder="Empty OTP Box" maxlength="6"
+                            class="w-full glass-input rounded-xl px-4 py-3 text-center text-lg tracking-[0.5em] font-bold placeholder:text-stone-600 focus:border-amber-500 transition-colors"
+                            required>
+                        <button type="submit"
+                            class="w-full bg-green-600 hover:bg-green-500 text-white font-medium py-3 rounded-xl transition-colors shadow-lg shadow-green-900/20">
+                            Verify & Login
+                        </button>
+                        <button type="button" onclick="resetReaderLogin()"
+                            class="w-full text-xs text-stone-500 hover:text-white underline">Change Email ID</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Post Modal -->
+    <div id="create-modal" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal()"></div>
+        <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full max-w-lg p-1">
+            <div
+                class="glass-panel rounded-2xl relative flex flex-col max-h-[85vh] w-full shadow-2xl shadow-amber-900/20 overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-amber-500 to-yellow-500 z-10"></div>
+                <div
+                    class="flex justify-between items-center p-6 border-b border-white/5 shrink-0 bg-[#0c0a09]/50 backdrop-blur-md z-10">
+                    <h2 class="text-xl font-bold text-white flex items-center gap-2 serif">
+                        <i data-lucide="pen-tool" class="w-5 h-5 text-amber-400"></i> Vicharvani Studio
+                    </h2>
+                    <div class="flex items-center gap-2">
+                        <button onclick="closeModal()"
+                            class="text-stone-400 hover:text-white transition-colors flex items-center gap-1 text-sm bg-white/5 px-3 py-1.5 rounded-lg border border-white/5 hover:bg-white/10">
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i> Back
+                        </button>
+                    </div>
+                </div>
+                <div class="p-6 overflow-y-auto custom-scrollbar">
+                    <form id="create-post-form" onsubmit="handleCreatePost(event)">
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-medium text-stone-400 mb-1">Post Title <span
+                                        class="text-amber-500">*</span></label>
+                                <input type="text" id="post-title" placeholder="e.g., Chapter 1: The Beginning"
+                                    class="w-full glass-input rounded-xl px-4 py-3 text-sm placeholder-stone-500 font-bold"
+                                    required>
+                            </div>
+                            <div class="grid grid-cols-4 gap-2 mb-2">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="postType" value="text" class="peer hidden" checked
+                                        onchange="updateInputType(this.value)">
+                                    <div
+                                        class="glass-input rounded-lg p-2 text-center text-xs font-medium hover:bg-white/10 peer-checked:bg-amber-600 border-transparent transition-all">
+                                        <i data-lucide="type" class="w-4 h-4 mx-auto mb-1"></i> Text
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="postType" value="image" class="peer hidden"
+                                        onchange="updateInputType(this.value)">
+                                    <div
+                                        class="glass-input rounded-lg p-2 text-center text-xs font-medium hover:bg-white/10 peer-checked:bg-yellow-600 border-transparent transition-all">
+                                        <i data-lucide="image" class="w-4 h-4 mx-auto mb-1"></i> Image
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="postType" value="video" class="peer hidden"
+                                        onchange="updateInputType(this.value)">
+                                    <div
+                                        class="glass-input rounded-lg p-2 text-center text-xs font-medium hover:bg-white/10 peer-checked:bg-orange-600 border-transparent transition-all">
+                                        <i data-lucide="video" class="w-4 h-4 mx-auto mb-1"></i> Video
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="postType" value="pdf" class="peer hidden"
+                                        onchange="updateInputType(this.value)">
+                                    <div
+                                        class="glass-input rounded-lg p-2 text-center text-xs font-medium hover:bg-white/10 peer-checked:bg-stone-600 border-transparent transition-all">
+                                        <i data-lucide="file-text" class="w-4 h-4 mx-auto mb-1"></i> PDF
+                                    </div>
+                                </label>
+                            </div>
+
+                            <div class="space-y-3 p-3 rounded-xl bg-white/5 border border-white/5 transition-all"
+                                id="series-section">
+                                <label class="flex items-center gap-2 cursor-pointer group">
+                                    <div class="relative">
+                                        <input type="checkbox" id="is-series" class="peer sr-only"
+                                            onchange="toggleSeriesInput()">
+                                        <div
+                                            class="w-8 h-4 bg-stone-700 rounded-full peer-checked:bg-amber-600 transition-all">
+                                        </div>
+                                        <div
+                                            class="absolute left-0.5 top-0.5 w-3 h-3 bg-white rounded-full transition-all peer-checked:translate-x-4">
+                                        </div>
+                                    </div>
+                                    <span
+                                        class="text-xs font-medium text-stone-300 group-hover:text-white transition-colors">Part
+                                        of a series?</span>
+                                </label>
+                                <div id="series-input-container" class="hidden space-y-3 pt-2">
+                                    <input type="text" id="series-name" list="existing-series-list"
+                                        oninput="handleSeriesNameChange(event)" placeholder="Series Name"
+                                        class="w-full glass-input rounded-lg px-3 py-2 text-sm">
+                                    <datalist id="existing-series-list"></datalist>
+                                    <input type="number" id="series-part" min="1" value="1"
+                                        class="w-20 glass-input rounded-lg px-3 py-2 text-sm">
+                                </div>
+                            </div>
+
+                            <div id="text-content-area" class="hidden mb-4">
+                                <label class="block text-xs font-medium text-stone-400 mb-1">Content</label>
+                                <textarea id="post-text-content" rows="12"
+                                    class="w-full glass-input rounded-xl px-4 py-3 text-sm resize-none font-serif leading-relaxed"></textarea>
+                            </div>
+
+                            <div id="media-upload-area" class="hidden mt-4">
+                                <label class="block text-xs font-medium text-stone-400 mb-2">Upload File(s)</label>
+                                <input type="file" id="post-file" class="hidden" multiple
+                                    onchange="handleFileSelect(this)">
+                                <label for="post-file"
+                                    class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-stone-600 rounded-xl cursor-pointer hover:border-amber-500 hover:bg-white/5 transition-all">
+                                    <i data-lucide="upload-cloud" class="w-8 h-8 text-stone-400 mb-2"></i>
+                                    <p class="text-xs text-stone-500">Click to browse</p>
+                                    <p id="file-name-display"
+                                        class="text-xs text-amber-500 font-medium mt-1 truncate max-w-[80%]"></p>
+                                </label>
+                            </div>
+
+                            <!-- Optional Cover Image Input (For Video/PDF) -->
+                            <div id="cover-upload-area" class="hidden mt-4">
+                                <label class="block text-xs font-medium text-stone-400 mb-2">Upload Cover
+                                    (Optional)</label>
+                                <input type="file" id="post-cover" class="hidden" accept="image/*"
+                                    onchange="handleCoverSelect(this)">
+                                <label for="post-cover"
+                                    class="flex items-center gap-3 w-full p-3 border border-dashed border-stone-600 rounded-xl cursor-pointer hover:border-amber-500 hover:bg-white/5 transition-all">
+                                    <i data-lucide="image" class="w-5 h-5 text-stone-400"></i>
+                                    <p class="text-xs text-stone-300">Choose cover</p>
+                                    <p id="cover-name-display" class="text-[10px] text-stone-500 truncate ml-auto">
+                                        Overrides auto thumbnail</p>
+                                </label>
+                            </div>
+
+                            <div>
+                                <label id="caption-label"
+                                    class="block text-xs font-medium text-stone-400 mb-1">Caption</label>
+                                <textarea id="post-caption" rows="3"
+                                    class="w-full glass-input rounded-xl px-4 py-3 text-sm resize-none"></textarea>
+                            </div>
+
+                            <button id="publish-btn" type="submit"
+                                class="w-full bg-gradient-to-r from-amber-600 to-yellow-600 hover:from-amber-500 hover:to-yellow-500 text-white font-medium py-3 rounded-xl transition-all flex items-center justify-center gap-2">
+                                <span>Publish</span> <i data-lucide="send" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Readers List Modal (Admin) -->
+    <div id="readers-modal" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeReadersModal()"></div>
+        <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl p-4">
+            <div
+                class="glass-panel rounded-2xl relative flex flex-col max-h-[85vh] w-full shadow-2xl shadow-sky-900/20 overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-sky-500 to-blue-500 z-10"></div>
+                <div
+                    class="flex justify-between items-center p-6 border-b border-white/5 shrink-0 bg-[#0c0a09]/50 backdrop-blur-md z-10">
+                    <h2 class="text-xl font-bold text-white flex items-center gap-2 serif">
+                        <i data-lucide="users" class="w-5 h-5 text-sky-400"></i> Reader Insights
+                    </h2>
+                    <button onclick="closeReadersModal()" class="text-stone-400 hover:text-white transition-colors">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <div class="p-0 overflow-y-auto custom-scrollbar">
+                    <table class="w-full text-left text-sm text-stone-300">
+                        <thead
+                            class="bg-white/5 text-stone-400 font-medium uppercase text-xs sticky top-0 backdrop-blur-md">
+                            <tr>
+                                <th class="px-6 py-4">Name</th>
+                                <th class="px-6 py-4">Email</th>
+                                <th class="px-6 py-4">Joined</th>
+                                <th class="px-6 py-4">Last Login</th>
+                                <th class="px-6 py-4">Logins</th>
+                            </tr>
+                        </thead>
+                        <tbody id="readers-list-body" class="divide-y divide-white/5">
+                            <!-- JS Injected -->
+                        </tbody>
+                    </table>
+                    <div id="readers-loading" class="text-center py-8 text-stone-500 hidden">
+                        <i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto mb-2"></i> Loading...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Post Detail Modal (Lightbox) -->
+    <div id="post-detail-modal"
+        class="fixed inset-0 z-[100] hidden transition-opacity duration-300 opacity-0 pointer-events-none">
+        <div class="absolute inset-0 bg-black/90 backdrop-blur-md" onclick="closePostDetail()"></div>
+        <div class="absolute inset-0 md:inset-8 flex items-center justify-center pointer-events-none">
+            <div
+                class="glass-panel w-full h-full md:max-w-6xl md:max-h-full md:rounded-2xl overflow-hidden flex flex-col md:flex-row pointer-events-auto relative shadow-2xl shadow-amber-900/10">
+                <button onclick="closePostDetail()"
+                    class="absolute top-4 right-4 z-20 p-2 bg-black/50 rounded-full text-white/70 hover:text-white hover:bg-black/80 transition-all backdrop-blur-sm">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+                <!-- Back Button for Mobile/Immersive feel -->
+                <button onclick="closePostDetail()"
+                    class="absolute top-4 left-4 z-20 p-2 bg-black/50 rounded-full text-white/70 hover:text-white hover:bg-black/80 transition-all backdrop-blur-sm md:hidden"
+                    title="Back">
+                    <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                </button>
+                <!-- Media Section -->
+                <div id="modal-media-container"
+                    class="w-full md:w-[65%] h-[40vh] md:h-full bg-black/40 flex flex-col relative overflow-y-auto custom-scrollbar">
+                </div>
+                <!-- Sidebar -->
+                <div
+                    class="w-full md:w-[35%] h-[60vh] md:h-full flex flex-col border-l border-white/5 bg-[#0c0a09]/95 backdrop-blur-2xl transition-all duration-300">
+                    <div class="p-6 border-b border-white/5 flex items-center gap-3 shrink-0">
+                        <img id="modal-avatar" src="https://api.dicebear.com/7.x/avataaars/svg?seed=Author"
+                            class="w-10 h-10 rounded-full border border-white/10">
+                        <div class="flex-1 min-w-0">
+                            <h3 id="modal-author" class="font-bold text-stone-200 truncate">Vicharvani Author</h3>
+                            <p id="modal-timestamp" class="text-xs text-stone-500"></p>
+                        </div>
+                    </div>
+                    <div class="flex-1 overflow-y-auto custom-scrollbar px-6 pb-6 pt-4 flex flex-col">
+                        <h2 id="modal-sidebar-post-title" class="text-xl font-bold text-white mb-2 leading-tight serif">
+                        </h2>
+                        <div id="modal-series-badge" class="hidden mb-4"></div>
+
+                        <!-- REMOVED Series Navigation List in favor of Stacked View -->
+                        <!-- But we keep the container in case we want to show stats or something else -->
+                        <div id="modal-series-nav" class="hidden"></div>
+                        <p id="modal-sidebar-caption" class="text-sm text-stone-300 leading-relaxed mb-6"></p>
+                        <div class="w-full h-px bg-white/5 mb-4"></div>
+                        <h4 class="text-xs font-bold text-stone-500 uppercase tracking-wider mb-4">Comments</h4>
+                        <div id="modal-comments-list" class="space-y-4"></div>
+
+                        <!-- READER GATE: Show message if not reader/admin -->
+                        <div id="reader-gate-message"
+                            class="hidden py-4 text-center border mt-4 border-amber-500/20 bg-amber-900/10 rounded-xl">
+                            <p class="text-sm text-stone-300">Login as Reader to view more comments and interact.</p>
+                        </div>
+                    </div>
+                    <div class="p-4 border-t border-white/5 bg-black/20 shrink-0">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-5">
+                                <button id="modal-like-btn"
+                                    class="flex items-center gap-2 text-stone-400 hover:text-red-500 transition-colors group">
+                                    <i data-lucide="heart"
+                                        class="w-6 h-6 transition-transform group-active:scale-75"></i> <span
+                                        id="modal-likes-count" class="font-medium text-lg">0</span>
+                                </button>
+                                <div class="flex items-center gap-2 text-stone-400">
+                                    <i data-lucide="eye" class="w-6 h-6"></i> <span id="modal-views-count"
+                                        class="font-medium text-lg">0</span>
+                                </div>
+                                <button id="modal-share-btn" class="text-stone-400 hover:text-white transition-colors"
+                                    title="Share">
+                                    <i data-lucide="share-2" class="w-6 h-6"></i>
+                                </button>
+                            </div>
+                            <button id="modal-delete-btn" onclick="deletePost(currentOpenPostId)"
+                                class="hidden text-stone-500 hover:text-red-500 transition-colors"
+                                title="Delete Post"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
+                        </div>
+
+                        <!-- Comment Input Area (Hidden for non-readers) -->
+                        <div id="comment-input-area" class="relative group hidden">
+                            <input type="text" id="modal-comment-input" placeholder="Add a comment..."
+                                class="w-full bg-[#1c1917] border border-transparent rounded-2xl px-4 py-3 text-sm text-stone-200 placeholder-stone-500 focus:outline-none focus:bg-[#292524] transition-all pr-10">
+                            <button id="modal-submit-comment"
+                                class="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-amber-500 p-1 transition-colors"><i
+                                    data-lucide="send" class="w-5 h-5"></i></button>
+                        </div>
+                        <!-- Gated Message for Action Area -->
+                        <div id="action-gate-msg" class="text-center text-xs text-stone-500 hidden">
+                            Login to comment & share
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="glass-panel">
+        <div class="flex items-center gap-3"><i data-lucide="check-circle" class="text-green-400 w-5 h-5"></i><span
+                id="toast-message">Notification</span></div>
+    </div>
+
+    <script>
+        // --- Supabase Config ---
+        const SUPABASE_URL = 'https://qjkzknszrrbssjlwjoln.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_oxljWI-G3TzI0AR9saPuWw__5JdqQP2'; // Provided by User
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // --- State ---
+        const state = {
+            posts: [],
+            filter: 'all',
+            searchQuery: '',
+            user: null,
+            isAdmin: false,
+            isReader: false,
+            readerData: null
+        };
+
+        // --- Configuration ---
+        const BUCKET_NAME = 'blog-media';
+
+        // Ensure Browser Session ID for Guest Likes
+        let BROWSER_SESSION_ID = localStorage.getItem('vicharvani_session_id');
+        if (!BROWSER_SESSION_ID) {
+            // Fallback for older browsers or non-secure contexts
+            if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+                BROWSER_SESSION_ID = crypto.randomUUID();
+            } else {
+                BROWSER_SESSION_ID = 'sess-' + Math.random().toString(36).substring(2, 15) + Date.now().toString(36);
+            }
+            localStorage.setItem('vicharvani_session_id', BROWSER_SESSION_ID);
+        }
+
+        // Hardcoded Admin Credentials (As requested)
+        const ADMIN_ACCOUNTS = [
+            { email: 'poojakoppula4@gmail.com', password: 'PoojaReddy' },
+            { email: 'daraanirudh133@gmil.com', password: '@Anirudh555' },
+            { email: 'saranyadhulipala@gmail.com', password: 'Harabhara@26' }
+        ];
+
+        // --- Auth Logic ---
+        async function initAuth() {
+            // Check Local Storage for persisted Reader session
+            const storedReader = localStorage.getItem('vicharvani_reader');
+            if (storedReader) {
+                state.isReader = true;
+                state.readerData = JSON.parse(storedReader);
+                showToast(`Welcome back, ${state.readerData.name}`);
+            }
+
+            // Check Local Storage for persisted Admin session
+            const storedAdmin = localStorage.getItem('vicharvani_admin');
+            if (storedAdmin) {
+                state.isAdmin = true;
+                state.user = { email: JSON.parse(storedAdmin).email }; // Mock user object
+            } else {
+                // Supabase Auth fallback (optional, if you still want mixed auth, but requirement says "only these 3")
+                // For now, we rely on the hardcoded check for Admin logic.
+                const { data: { session } } = await supabaseClient.auth.getSession();
+                if (session) {
+                    // Check if Supabase user matches admin list? 
+                    // Or just treat Supabase users as admins? 
+                    // Logic: The requirement is specific about the 3 emails.
+                    // So we will ignore generic Supabase login for "Admin" status unless it matches.
+                    // However, to keep it simple and functional with existing code: 
+                    // Any valid Supabase session is technically an "authenticated user", but for "Admin Privileges" we check the list.
+                    // Actually, let's stick to the HARDCODED list for the "Admin" flag as requested.
+                }
+            }
+
+            updateUIState();
+
+            // 35 Second Timer for Reader Login Popup
+            if (!state.isReader && !state.isAdmin) {
+                setTimeout(() => {
+                    // Re-check state in case they logged in during the wait
+                    if (!state.isReader && !state.isAdmin) {
+                        // Force Close Post if open
+                        const postModal = document.getElementById('post-detail-modal');
+                        if (!postModal.classList.contains('hidden')) {
+                            closePostDetail();
+                            showToast("Free reading time ended");
+                        }
+
+                        const modal = document.getElementById('reader-login-modal');
+                        modal.classList.remove('hidden');
+                        // Prevent background scrolling
+                        document.body.style.overflow = 'hidden';
+                    }
+                }, 35000);
+            }
+        }
+
+        function updateUIState() {
+            const adminBtn = document.getElementById('admin-post-btn');
+            const readersBtn = document.getElementById('admin-readers-btn');
+            const authBtn = document.getElementById('auth-btn');
+
+            // Admin Elements
+            if (state.isAdmin) {
+                adminBtn.classList.remove('hidden');
+                if (readersBtn) readersBtn.classList.remove('hidden');
+                authBtn.onclick = handleLogout;
+                authBtn.innerHTML = '<i data-lucide="log-out" class="w-5 h-5"></i>';
+                authBtn.title = "Logout Admin";
+            } else {
+                adminBtn.classList.add('hidden');
+                if (readersBtn) readersBtn.classList.add('hidden');
+                // If Reader, show Logout or Profile?
+                if (state.isReader) {
+                    authBtn.onclick = handleLogout; // Allow reader to logout too
+                    authBtn.innerHTML = '<div class="font-bold text-xs text-amber-500">' + state.readerData.name.charAt(0).toUpperCase() + '</div>';
+                    authBtn.title = `Logged in as ${state.readerData.name}`;
+                } else {
+                    authBtn.onclick = openAuthModal;
+                    authBtn.innerHTML = '<i data-lucide="user" class="w-5 h-5"></i>';
+                    authBtn.title = "Admin Login";
+                }
+            }
+            lucide.createIcons();
+        }
+
+        function openAuthModal() { document.getElementById('auth-modal').classList.remove('hidden'); }
+        function closeAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); }
+
+        // --- Admin Login ---
+        async function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('auth-email').value;
+            const password = document.getElementById('auth-password').value;
+
+            // Hardcoded Check
+            const adminAccount = ADMIN_ACCOUNTS.find(acc => acc.email === email && acc.password === password);
+
+            if (adminAccount) {
+                state.isAdmin = true;
+                localStorage.setItem('vicharvani_admin', JSON.stringify({ email }));
+                showToast("Admin Login Successful");
+                closeAuthModal();
+                updateUIState();
+                // Close reader modal if open
+                document.getElementById('reader-login-modal').classList.add('hidden');
+                document.body.style.overflow = '';
+            } else {
+                showToast("Invalid Admin Credentials");
+            }
+        }
+
+        // --- Reader Login ---
+        async function handleReaderSendOtp(e) {
+            e.preventDefault();
+            const name = document.getElementById('reader-name').value;
+            const email = document.getElementById('reader-email').value;
+
+            if (!name || !email) return showToast("Please fill all details");
+
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Checking...';
+
+            try {
+                // Check if user already exists in DB
+                const { data, error } = await supabaseClient
+                    .from('readers')
+                    .select('*')
+                    .eq('email', email)
+                    .maybeSingle();
+
+                if (data) {
+                    // Auto Login
+                    state.isReader = true;
+
+                    const newCount = (data.login_count || 0) + 1;
+
+                    // Update Last Login with Error Check
+                    const { error: updateError } = await supabaseClient
+                        .from('readers')
+                        .update({
+                            last_login: new Date().toISOString(),
+                            login_count: newCount
+                        })
+                        .eq('id', data.id);
+
+                    if (updateError) {
+                        console.error("Last Login Update Failed:", updateError);
+                        showToast("DB Update Failed: " + updateError.message);
+                    }
+
+                    state.readerData = { name: data.name, email: data.email, id: data.id };
+                    localStorage.setItem('vicharvani_reader', JSON.stringify(state.readerData));
+
+                    document.getElementById('reader-login-modal').classList.add('hidden');
+                    document.body.style.overflow = '';
+                    showToast(`Welcome back, ${data.name}! (Auto-Login)`);
+                    updateUIState();
+                } else {
+                    // New User -> OTP Flow
+                    state.tempReader = { name, email };
+                    document.getElementById('reader-form-step1').classList.add('hidden');
+                    document.getElementById('reader-form-step2').classList.remove('hidden');
+                    document.getElementById('display-email').textContent = email;
+                    console.log(`Sending OTP to ${email}...`);
+                    showToast("OTP Sent to " + email);
+                }
+            } catch (err) {
+                console.error("Reader Check Error:", err);
+                showToast("Error checking user");
+            } finally {
+                submitBtn.innerHTML = originalText;
+                lucide.createIcons();
+            }
+        }
+
+        async function handleReaderVerifyOtp(e) {
+            e.preventDefault();
+            const otp = document.getElementById('reader-otp').value;
+
+            // Simulate Verification (Accept any 4+ char OTP for demo)
+            if (otp.length < 4) return showToast("Invalid OTP");
+
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            submitBtn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Verifying...';
+
+            try {
+                // Insert into DB
+                const { data, error } = await supabaseClient
+                    .from('readers')
+                    .insert({
+                        name: state.tempReader.name,
+                        email: state.tempReader.email,
+                        last_login: new Date().toISOString(),
+                        login_count: 1
+                    })
+                    .select()
+                    .single();
+
+                if (error) throw error;
+
+                // Success
+                state.isReader = true;
+                state.readerData = { name: data.name, email: data.email, id: data.id };
+                localStorage.setItem('vicharvani_reader', JSON.stringify(state.readerData));
+
+                // Cleanup UI
+                document.getElementById('reader-login-modal').classList.add('hidden');
+                document.body.style.overflow = '';
+
+                showToast(`Welcome, ${state.readerData.name}!`);
+                updateUIState();
+            } catch (err) {
+                console.error("Reader Registration Error:", err);
+                if (err.code === '23505') { // Unique violation if race condition
+                    showToast("User already exists. Please try again.");
+                    resetReaderLogin();
+                } else {
+                    showToast("Registration Failed");
+                }
+            } finally {
+                submitBtn.innerHTML = 'Verify & Login';
+            }
+        }
+
+        function resetReaderLogin() {
+            document.getElementById('reader-form-step2').classList.add('hidden');
+            document.getElementById('reader-form-step1').classList.remove('hidden');
+        }
+
+        async function handleLogout() {
+            // Clear all sessions
+            localStorage.removeItem('vicharvani_admin');
+            localStorage.removeItem('vicharvani_reader');
+            await supabaseClient.auth.signOut(); // Just in case
+            window.location.reload();
+        }
+
+        // --- Data Fetching ---
+        async function fetchPosts() {
+            try {
+                // Fetch Posts
+                const { data: posts, error } = await supabaseClient.from('posts').select('*').order('id', { ascending: false });
+                if (error) throw error;
+
+                // Fetch data for social counters if needed, but we can load lazily or join.
+                // For simplicity, we assume posts table has 'likes' count updated via some trigger or we fetch separately.
+                // Actually, my SQL schema had a separate 'likes' table.
+                // To get counts:
+                // Option A: .select('*, likes(count)')
+                // Option B: Realtime subscription.
+                // Let's stick to simple select for now. If table is separate, we need to join.
+                // Modified Fetch:
+                const { data: postsWithLikes, error: error2 } = await supabaseClient
+                    .from('posts')
+                    .select(`
+                        *,
+                        likes_count:likes(count),
+                        comments:comments(id, user_name, content)
+                    `)
+                    .order('id', { ascending: false });
+
+                if (error2) throw error2;
+
+                state.posts = postsWithLikes.map(p => ({
+                    ...p,
+                    likes: (p.likes_count && p.likes_count.length > 0) ? p.likes_count[0].count : 0,
+                    // Check if current user liked it from LocalStorage is fast, 
+                    // but for accuracy we could fetch: supabaseClient.from('likes').select('id').eq('post_id', p.id).eq('session_id', BROWSER_SESSION_ID)
+                    // For now, let's trust LocalStorage status for "My Like" visual to save reads.
+                    liked: localStorage.getItem(`liked_${p.id}`) === 'true',
+                    comments: p.comments.map(c => ({ id: c.id, user: c.user_name, text: c.content })) || []
+                }));
+
+                renderFeed();
+
+                // Check for Deep Link
+                const urlParams = new URLSearchParams(window.location.search);
+                const deepLinkPostId = urlParams.get('post');
+                if (deepLinkPostId) {
+                    const postToOpen = state.posts.find(p => p.id == deepLinkPostId);
+                    if (postToOpen) {
+                        // Open it (pass null for event)
+                        openPostDetail(null, null, postToOpen.id);
+                    }
+                }
+            } catch (err) {
+                console.error("Error fetching posts:", err);
+                // Fallback or Empty State
+            }
+        }
+
+        // --- Create Post Logic ---
+        async function handleCreatePost(e) {
+            e.preventDefault();
+            if (!state.isAdmin) return showToast("Unauthorized");
+
+            const btn = document.getElementById('publish-btn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Uploading...`;
+
+            try {
+                const type = e.target.postType.value;
+                const title = document.getElementById('post-title').value;
+                const caption = document.getElementById('post-caption').value;
+                const isSeries = document.getElementById('is-series').checked;
+                const seriesData = isSeries ? { name: document.getElementById('series-name').value, part: document.getElementById('series-part').value } : null;
+
+                let contentUrl = null;
+                let thumbnailUrl = null;
+
+                // File Upload
+                const fileInput = document.getElementById('post-file');
+                if (type !== 'text' && fileInput.files.length > 0) {
+                    const files = Array.from(fileInput.files);
+                    const urls = [];
+
+                    for (const file of files) {
+                        const fileName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9]/g, '_')}`;
+                        const { data, error } = await supabaseClient.storage.from(BUCKET_NAME).upload(fileName, file);
+                        if (error) throw error;
+
+                        const { data: { publicUrl } } = supabaseClient.storage.from(BUCKET_NAME).getPublicUrl(fileName);
+                        urls.push(publicUrl);
+                    }
+                    contentUrl = files.length > 1 ? JSON.stringify(urls) : urls[0];
+                } else if (type === 'text') {
+                    contentUrl = document.getElementById('post-text-content').value;
+                }
+
+                // Thumbnail Upload (Cover or Auto-Gen)
+                const coverInput = document.getElementById('post-cover');
+                if (coverInput.files.length > 0) {
+                    const file = coverInput.files[0];
+                    const fileName = `thumb-${Date.now()}-${file.name}`;
+                    await supabaseClient.storage.from(BUCKET_NAME).upload(fileName, file);
+                    const { data: { publicUrl } } = supabaseClient.storage.from(BUCKET_NAME).getPublicUrl(fileName);
+                    thumbnailUrl = publicUrl;
+                } else if (type === 'pdf' && fileInput.files.length > 0) {
+                    // Auto-generate PDF Thumbnail
+                    try {
+                        const pdfFile = fileInput.files[0];
+                        const thumbBlob = await generatePdfThumbnail(pdfFile);
+                        const fileName = `thumb-pdf-${Date.now()}.png`;
+                        await supabaseClient.storage.from(BUCKET_NAME).upload(fileName, thumbBlob);
+                        const { data: { publicUrl } } = supabaseClient.storage.from(BUCKET_NAME).getPublicUrl(fileName);
+                        thumbnailUrl = publicUrl;
+                    } catch (err) {
+                        console.error("PDF Thumbnail Auto-Gen Error:", err);
+                    }
+                }
+
+                // Insert into DB
+                const { error: insertError } = await supabaseClient.from('posts').insert({
+                    title,
+                    type,
+                    content: contentUrl, // Stores URL or Text
+                    thumbnail: thumbnailUrl,
+                    caption,
+                    series_data: seriesData,
+                    user_id: state.user.id
+                });
+
+                if (insertError) throw insertError;
+
+                showToast("Post Published!");
+                closeModal();
+                e.target.reset();
+                // Reset file labels
+                document.getElementById('file-name-display').textContent = '';
+                document.getElementById('cover-name-display').textContent = 'Overrides auto-generated thumbnail';
+                fetchPosts(); // Refresh Feed
+
+            } catch (err) {
+                console.error(err);
+                showToast("Error: " + err.message);
+            } finally {
+                btn.innerHTML = originalText;
+            }
+        }
+
+        async function generatePdfThumbnail(file) {
+            const fileUrl = URL.createObjectURL(file);
+            const loadingTask = pdfjsLib.getDocument(fileUrl);
+            const pdf = await loadingTask.promise;
+            const page = await pdf.getPage(1);
+            const scale = 1.5;
+            const viewport = page.getViewport({ scale });
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.height = viewport.height;
+            canvas.width = viewport.width;
+            await page.render({ canvasContext: context, viewport: viewport }).promise;
+            return new Promise(resolve => canvas.toBlob(blob => resolve(blob)));
+        }
+
+        // --- Social Logic ---
+        async function toggleLike(postId) {
+            const p = state.posts.find(x => x.id === postId);
+            if (!p) return;
+
+            const wasLiked = p.liked;
+            const oldCount = p.likes;
+
+            // 1. Optimistic Update
+            p.liked = !wasLiked;
+            let nextCount = oldCount + (p.liked ? 1 : -1);
+            if (nextCount < 0) nextCount = 0; // Prevent Negative
+            p.likes = nextCount;
+
+            updateLikeUI(postId, p.liked, p.likes);
+            localStorage.setItem(`liked_${postId}`, p.liked);
+
+            try {
+                if (p.liked) {
+                    // LIKE
+                    const { error } = await supabaseClient
+                        .from('likes')
+                        .insert({ post_id: postId, session_id: BROWSER_SESSION_ID });
+                    if (error) throw error;
+                } else {
+                    // UNLIKE
+                    const { error } = await supabaseClient
+                        .from('likes')
+                        .delete()
+                        .eq('post_id', postId)
+                        .eq('session_id', BROWSER_SESSION_ID);
+                    if (error) throw error;
+                }
+
+                // 2. RE-FETCH Exact Count from DB to ensure calibration
+                const { count, error: countError } = await supabaseClient
+                    .from('likes')
+                    .select('*', { count: 'exact', head: true })
+                    .eq('post_id', postId);
+
+                if (!countError && count !== null) {
+                    p.likes = count; // Force true server count
+                    updateLikeUI(postId, p.liked, p.likes);
+                }
+
+            } catch (err) {
+                console.error("Like Action Failed:", err);
+                // Revert to old state
+                p.liked = wasLiked;
+                p.likes = oldCount;
+                updateLikeUI(postId, p.liked, p.likes);
+                localStorage.setItem(`liked_${postId}`, p.liked);
+
+                if (err.message && err.message.includes('session_id')) {
+                    showToast("DB Update Needed. Run SQL.");
+                } else {
+                    showToast("Failed to save like");
+                }
+            }
+
+            // Update Series Total if applicable
+            if (p.series_data) {
+                updateSeriesLikeTotal(p.series_data.name);
+            }
+        }
+
+        function updateSeriesLikeTotal(seriesName) {
+            const sName = seriesName.toLowerCase();
+            const parts = state.posts.filter(x => x.series_data && x.series_data.name.toLowerCase() === sName);
+            const total = parts.reduce((sum, part) => sum + (part.likes || 0), 0);
+
+            const safeSeriesName = seriesName.replace(/[^a-zA-Z0-9]/g, '_');
+            document.querySelectorAll(`.series-like-count-${safeSeriesName}`).forEach(el => el.textContent = total);
+        }
+
+        function updateLikeUI(id, isLiked, count) {
+            // Update Feed Cards
+            document.querySelectorAll(`.like-count-${id}`).forEach(el => el.textContent = count);
+
+            // Robust check using data attributes
+            const btns = document.querySelectorAll(`button[data-post-id="${id}"]`);
+            btns.forEach(btn => {
+                if (isLiked) {
+                    btn.classList.add('text-red-500');
+                    btn.classList.remove('group'); // Remove group hover effect if already liked
+                } else {
+                    btn.classList.remove('text-red-500');
+                    btn.classList.add('group'); // Restore group hover
+                }
+
+                const icon = btn.querySelector('.lucide-heart') || btn.querySelector('svg');
+                if (icon) {
+                    if (isLiked) {
+                        icon.classList.add('fill-red-500');
+                        icon.classList.add('text-red-500');
+                    } else {
+                        icon.classList.remove('fill-red-500');
+                        icon.classList.remove('text-red-500');
+                    }
+                }
+            });
+
+            // Update Modal if open and displaying this post
+            if (currentOpenPostId === id) {
+                const modalCount = document.getElementById('modal-likes-count');
+                if (modalCount) modalCount.textContent = count;
+
+                const modalBtn = document.getElementById('modal-like-btn');
+                if (modalBtn) {
+                    if (isLiked) {
+                        modalBtn.classList.add('text-red-500');
+                        const icon = modalBtn.querySelector('svg');
+                        if (icon) {
+                            icon.classList.add('fill-red-500');
+                            icon.classList.add('text-red-500');
+                        }
+                    } else {
+                        modalBtn.classList.remove('text-red-500');
+                        const icon = modalBtn.querySelector('svg');
+                        if (icon) {
+                            icon.classList.remove('fill-red-500');
+                            icon.classList.remove('text-red-500');
+                        }
+                    }
+                }
+            }
+        }
+
+        // Comments
+        document.getElementById('modal-submit-comment').onclick = async () => {
+            const input = document.getElementById('modal-comment-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            // Insert
+            const userName = state.isAdmin ? 'Admin' : (state.isReader ? state.readerData.name : 'Guest');
+            const { data, error } = await supabaseClient.from('comments').insert({
+                post_id: currentOpenPostId,
+                content: text,
+                user_name: userName
+            }).select();
+
+            if (error) {
+                showToast("Failed to comment");
+            } else {
+                input.value = '';
+                // Save ownership locally
+                const newComment = data[0];
+                const myComments = JSON.parse(localStorage.getItem('my_comments') || '[]');
+                myComments.push(newComment.id);
+                localStorage.setItem('my_comments', JSON.stringify(myComments));
+
+                // Refresh comments locally
+                const post = state.posts.find(p => p.id === currentOpenPostId);
+                if (post) {
+                    post.comments.push({ id: newComment.id, user: newComment.user_name, text: newComment.content });
+                    updateModalSidebar(post);
+                }
+            }
+        };
+
+        async function deletePost(id) {
+            if (!confirm("Are you sure?")) return;
+            const { error } = await supabaseClient.from('posts').delete().eq('id', id);
+            if (error) showToast("Error deleting");
+            else {
+                showToast("Deleted");
+                closePostDetail();
+                fetchPosts();
+            }
+        }
+
+        // --- Render Logic (Similar to blog.html but using state.posts) ---
+        // Reuse the exact same rendering logic from blog.html regarding Masonry/Groups
+        const feedGrid = document.getElementById('feed-grid');
+        const col1 = document.getElementById('col-1');
+        const col2 = document.getElementById('col-2');
+        const col3 = document.getElementById('col-3');
+        const postDetailModal = document.getElementById('post-detail-modal');
+        let currentOpenPostId = null;
+
+        function renderFeed() {
+            col1.innerHTML = ''; col2.innerHTML = ''; col3.innerHTML = '';
+            const groups = {};
+            const standalone = [];
+
+            state.posts.forEach(post => {
+                const typeMatch = state.filter === 'all' || post.type === state.filter;
+                const search = state.searchQuery.trim().toLowerCase();
+                const searchMatch = !search ||
+                    (post.title && post.title.toLowerCase().includes(search)) ||
+                    (post.caption && post.caption.toLowerCase().includes(search));
+
+                if (typeMatch && searchMatch) {
+                    if (post.series_data) {
+                        const sName = post.series_data.name.toLowerCase();
+                        if (!groups[sName]) {
+                            groups[sName] = {
+                                type: 'series',
+                                id: 'series-' + sName,
+                                seriesName: post.series_data.name,
+                                parts: [],
+                                timestamp: post.id,
+                                latestPost: post,
+                                totalViews: 0, // Initialize total views
+                                totalLikes: 0  // Initialize total likes
+                            };
+                        }
+                        groups[sName].parts.push(post);
+                        groups[sName].totalViews += (post.views || 0); // Aggregate views
+                        groups[sName].totalLikes += (post.likes || 0); // Aggregate likes
+
+                        if (post.id > groups[sName].latestPost.id) {
+                            groups[sName].latestPost = post;
+                            groups[sName].timestamp = post.id;
+                        }
+                    } else {
+                        standalone.push(post);
+                    }
+                }
+            });
+
+            // Sort parts within groups (Newest First)
+            Object.values(groups).forEach(group => {
+                group.parts.sort((a, b) => b.id - a.id);
+            });
+
+            const displayItems = [...standalone, ...Object.values(groups)];
+            displayItems.sort((a, b) => {
+                const timeA = a.type === 'series' ? a.timestamp : a.id;
+                const timeB = b.type === 'series' ? b.timestamp : b.id;
+                return timeB - timeA;
+            });
+
+            const emptyState = document.getElementById('empty-state');
+            if (displayItems.length === 0) { emptyState.classList.remove('hidden'); emptyState.classList.add('flex'); }
+            else { emptyState.classList.add('hidden'); emptyState.classList.remove('flex'); }
+
+            displayItems.forEach((item, index) => {
+                const card = createCard(item);
+                const colIndex = index % 3;
+                if (window.innerWidth < 768) col1.appendChild(card);
+                else if (window.innerWidth < 1024) (index % 2 === 0 ? col1 : col2).appendChild(card);
+                else (colIndex === 0 ? col1 : colIndex === 1 ? col2 : col3).appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        // Reuse createCard, openPostDetail, updateModalSidebar from blog.html with minor tweaks for data structure
+        // Helper: Format content URL (Parse JSON if needed for multi-image)
+        function getContent(post) {
+            if (post.type === 'image' && post.content && post.content.startsWith('[')) {
+                return JSON.parse(post.content);
+            }
+            return post.content;
+        }
+
+        function createCard(item) {
+            const div = document.createElement('div');
+            const isSeries = item.type === 'series';
+            const baseClass = 'glass-panel rounded-2xl overflow-hidden post-card mb-0 break-inside-avoid relative group cursor-pointer';
+            div.className = isSeries ? baseClass + ' series-stack mt-2' : baseClass;
+
+            // Card Click Actions (Default)
+            div.onclick = (e) => {
+                // Ignore if we clicked a button (handled by listeners below, but just in case)
+                if (e.target.closest('button')) return;
+                openPostDetail(null, isSeries ? item : null, isSeries ? null : item.id);
+            };
+
+            const post = isSeries ? item.latestPost : item;
+            let mediaContent = '';
+            const content = getContent(post);
+
+            // ... (Media Logic unchanged) ...
+            // Simplify media logic for brevity in replace, duplicating previous media block logic is needed? 
+            // Yes, I must provide the full function content or use a targeted replace.
+            // Since the function is long, let's keep the innerHTML generation but remove the onclick attributes from buttons,
+            // then attach listeners after.
+
+            const imgClass = "w-full h-auto object-cover hover:scale-105 transition-transform duration-500";
+            const badgeClass = "absolute top-2 right-2 bg-black/60 text-white text-[10px] font-bold px-2 py-1 rounded-md backdrop-blur-md flex items-center gap-1 border border-white/10 uppercase";
+
+            if (post.type === 'image') {
+                const isMulti = Array.isArray(content);
+                const src = isMulti ? content[0] : content;
+                mediaContent = `<div class="relative overflow-hidden cursor-pointer">
+                    <img src="${src}" class="${imgClass}">
+                    ${isMulti ? `<div class="${badgeClass}"><i data-lucide="layers" class="w-3 h-3"></i> ${content.length}</div>` : ''}
+                </div>`;
+            } else if (post.type === 'video') {
+                if (post.thumbnail) {
+                    mediaContent = `<div class="relative overflow-hidden cursor-pointer">
+                        <img src="${post.thumbnail}" class="${imgClass}">
+                        <div class="${badgeClass}"><i data-lucide="play-circle" class="w-3 h-3"></i> VIDEO</div>
+                    </div>`;
+                } else {
+                    mediaContent = `<div class="relative w-full aspect-video bg-black/50 flex items-center justify-center overflow-hidden">
+                        <video class="absolute inset-0 w-full h-full object-cover opacity-80 pointer-events-none"><source src="${content}#t=0.5" type="video/mp4"></video>
+                        <i data-lucide="play-circle" class="w-12 h-12 text-white/80 relative z-10"></i>
+                     </div>`;
+                }
+            } else if (post.type === 'pdf') {
+                if (post.thumbnail) {
+                    mediaContent = `<div class="relative overflow-hidden cursor-pointer">
+                        <img src="${post.thumbnail}" class="${imgClass}">
+                        <div class="${badgeClass}"><i data-lucide="file-text" class="w-3 h-3"></i> PDF</div>
+                    </div>`;
+                } else {
+                    mediaContent = `<div class="p-6 bg-white/5 flex flex-col items-center"><i data-lucide="file-text" class="w-12 h-12 text-orange-400"></i></div>`;
+                }
+            }
+
+            const textStyle = post.type === 'text' ? 'text-lg md:text-xl font-medium leading-relaxed text-transparent bg-clip-text bg-gradient-to-br from-white to-stone-400 p-6' : 'text-sm text-stone-300 px-5 pt-4 pb-2';
+
+            div.innerHTML = `
+                ${mediaContent}
+                <div class="${post.type !== 'text' ? '' : ''} relative">
+                    <div class="px-5 pt-5 pb-2">
+                         ${isSeries ? `<div class="flex items-center justify-between mb-2"><span class="inline-block px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-500 text-[10px] uppercase font-bold">SERIES</span><span class="text-[10px] text-stone-500">${item.parts.length} Parts</span></div><h3 class="font-bold text-white text-lg leading-tight serif">${item.seriesName}</h3>` : `<h3 class="font-bold text-stone-100 text-lg leading-tight serif">${post.title}</h3>`}
+                    </div>
+                    ${!isSeries && post.caption ? `<p class="${textStyle}">${post.caption}</p>` : ''}
+                </div>
+                
+                 <div class="px-5 py-4 flex items-center justify-between border-t border-white/5 mt-auto bg-black/40 backdrop-blur-sm">
+                    <!-- Left: Author -->
+                    <div class="flex items-center gap-3">
+                        <img src="${post.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=Author'}" class="w-8 h-8 rounded-full border border-white/10">
+                        <div class="flex flex-col">
+                            <span class="text-[12px] font-bold text-stone-200 leading-none">Vicharvani Author</span>
+                            <span class="text-[10px] text-stone-500 mt-1">${post.created_at ? new Date(post.created_at).toLocaleDateString('en-GB') : '25/01/2026'}</span>
+                        </div>
+                    </div>
+
+                    <!-- Right: Actions -->
+                    <div class="flex items-center gap-4 text-stone-400 relative z-20 action-buttons">
+                        <!-- Content Injected Below via Listeners for cleaner binding -->
+                    </div>
+                </div>
+            `;
+
+            // Build Action Buttons
+            const actionContainer = div.querySelector('.action-buttons');
+            actionContainer.innerHTML = ''; // Clear defaults
+
+            // 1. Series Indicator (if Series)
+            if (isSeries) {
+                const badge = document.createElement('div');
+                badge.className = "flex items-center gap-1.5 text-amber-500 mr-2";
+                badge.title = "Series Parts";
+                badge.innerHTML = `<i data-lucide="layers" class="w-4 h-4"></i><span class="text-xs font-medium">${item.parts.length}</span>`;
+                actionContainer.appendChild(badge);
+            }
+
+            // 2. Like Button (For the displayed post)
+            const likeBtn = document.createElement('button');
+            likeBtn.className = "flex items-center gap-1.5 hover:text-red-500 transition-colors group relative z-20";
+            likeBtn.title = "Like";
+            likeBtn.dataset.postId = post.id;
+            const isLiked = post.liked;
+
+            // Logic: If Series Card (Home Page), show TOTAL likes. If Modal/Single, show Individual.
+            // But createCard is used for Feed.
+            // Wait, isSeries flag tells us if we are rendering a Series Group Card.
+
+            let likeCountToDisplay = post.likes;
+            let likeClassIdentifier = `like-count-${post.id}`;
+
+            if (isSeries) {
+                likeCountToDisplay = item.totalLikes;
+                // Use a safe class name for the series total
+                const safeSeriesName = item.seriesName.replace(/[^a-zA-Z0-9]/g, '_');
+                likeClassIdentifier = `series-like-count-${safeSeriesName}`;
+            }
+
+            likeBtn.innerHTML = `
+                <i data-lucide="heart" class="w-4 h-4 ${isLiked ? 'text-red-500 fill-red-500' : 'group-hover:scale-110'} transition-transform"></i>
+                <span class="text-xs font-medium ${likeClassIdentifier}">${likeCountToDisplay}</span>
+            `;
+            likeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleLike(post.id);
+            });
+            actionContainer.appendChild(likeBtn);
+
+            // 3. Views (Aggregated for Series, Individual for Single)
+            const viewCount = isSeries ? item.totalViews : (post.views || 0);
+            const viewDiv = document.createElement('div');
+            viewDiv.className = "flex items-center gap-1.5";
+            viewDiv.title = isSeries ? "Total Series Views" : "Views";
+            viewDiv.innerHTML = `<i data-lucide="eye" class="w-4 h-4"></i><span class="text-xs font-medium view-count-${post.id}">${viewCount}</span>`;
+            actionContainer.appendChild(viewDiv);
+
+            // 4. Share Button
+            const shareBtn = document.createElement('button');
+            shareBtn.className = "hover:text-white transition-colors relative z-20";
+            shareBtn.title = "Share";
+            shareBtn.innerHTML = `<i data-lucide="share-2" class="w-4 h-4"></i>`;
+            shareBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                navigator.clipboard.writeText(window.location.origin + window.location.pathname + '?post=' + post.id);
+                showToast('Link Copied');
+            });
+            actionContainer.appendChild(shareBtn);
+
+            // 5. Admin Delete
+            if (state.isAdmin) {
+                const delBtn = document.createElement('button');
+                delBtn.className = "text-stone-600 hover:text-red-500 transition-colors relative z-20 ml-2";
+                delBtn.title = "Delete";
+                delBtn.innerHTML = `<i data-lucide="trash-2" class="w-4 h-4"></i>`;
+                delBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deletePost(post.id);
+                });
+                actionContainer.appendChild(delBtn);
+            }
+
+            return div;
+        }
+
+        async function openPostDetail(event, seriesGroup, singlePostId) {
+            const container = document.getElementById('modal-media-container');
+            container.innerHTML = '';
+
+            let postsToRender = [];
+            let initialPost = null; // The post whose sidebar content will be displayed
+
+            if (seriesGroup) {
+                // Stacked View: Get all parts, sorted Newest First
+                const sName = seriesGroup.seriesName.toLowerCase();
+                postsToRender = state.posts.filter(p => p.series_data && p.series_data.name.toLowerCase() === sName);
+                postsToRender.sort((a, b) => b.series_data.part - a.series_data.part); // Sort by part number ascending
+                initialPost = postsToRender[0]; // First part in the series
+            } else {
+                initialPost = state.posts.find(p => p.id === singlePostId);
+                if (initialPost) postsToRender = [initialPost];
+            }
+
+            if (!initialPost) return;
+
+            // Increment Views (Optimistic & RPC) - Only for the specific clicked part if single, or Latest if Series?
+            // "all the parts views to gether should count" -> effectively we view the series.
+            // Let's increment view for the *latest* part as a proxy for the series, or specific if single.
+            try {
+                // If it's a series, maybe we just increment the latest one? Or do we not increment?
+                // Let's stick to incrementing the specific ID we opened. 
+                // In Stacked view, we opened the "Series", so Latest Part is a good candidate.
+                await supabaseClient.rpc('increment_views', { row_id: initialPost.id });
+                initialPost.views = (initialPost.views || 0) + 1;
+                // Update specific DOM numbers if any exist
+                document.querySelectorAll(`.view-count-${initialPost.id}`).forEach(el => el.textContent = initialPost.views);
+            } catch (err) {
+                console.error("Failed to increment views:", err);
+            }
+
+            // Setup Sidebar with Initial Post (Latest)
+            updateModalSidebar(initialPost);
+            postDetailModal.classList.remove('hidden');
+            setTimeout(() => postDetailModal.classList.remove('opacity-0', 'pointer-events-none'), 10);
+
+            // Render Posts (One or Many)
+            container.innerHTML = '';
+            for (const post of postsToRender) {
+                const card = await renderPostCard(post);
+                container.appendChild(card);
+            }
+
+            // Highlight the initial post (Latest) by default if it's a series
+            if (seriesGroup) {
+                setActiveSeriesPart(initialPost.id);
+            }
+            lucide.createIcons();
+        }
+
+        function setActiveSeriesPart(postId) {
+            // 1. Remove Active Class from all
+            document.querySelectorAll('.series-part-card').forEach(el => {
+                el.classList.remove('bg-amber-900/10', 'border-amber-500/30');
+                el.classList.add('bg-transparent', 'border-white/5');
+
+                // Hide Actions
+                const actions = el.querySelector('.post-actions-footer');
+                if (actions) actions.classList.add('hidden');
+            });
+
+            // 2. Add to Target
+            const target = document.getElementById(`series-part-${postId}`);
+            if (target) {
+                target.classList.remove('bg-transparent', 'border-white/5');
+                target.classList.add('bg-amber-900/10', 'border-amber-500/30');
+
+                // Show Actions
+                const actions = target.querySelector('.post-actions-footer');
+                if (actions) actions.classList.remove('hidden');
+
+                // 3. Update Sidebar Context
+                const post = state.posts.find(p => p.id === postId);
+                if (post) updateModalSidebar(post);
+            }
+        }
+
+        async function renderPostCard(post) {
+            const wrapper = document.createElement('div');
+            wrapper.id = `series-part-${post.id}`;
+            wrapper.className = "series-part-card w-full flex-shrink-0 bg-transparent mb-4 border-b border-white/5 pb-8 last:border-0 last:pb-0 relative transition-colors duration-300 rounded-2xl cursor-pointer hover:bg-white/5";
+
+            // Click to Activate
+            wrapper.onclick = (e) => {
+                // Don't trigger if clicking buttons/inputs
+                if (e.target.closest('button') || e.target.closest('input')) return;
+                setActiveSeriesPart(post.id);
+            };
+
+            // Header (Date & Part Badge)
+            // Header (Part Badge Only)
+            const isSeriesPart = !!post.series_data;
+            // Removed date, kept only part badge if exists.
+            // Reduced padding significantly: pt-6 -> pt-4
+            const metaHtml = isSeriesPart ? `
+                <div class="px-8 pt-6 flex items-center justify-between">
+                    <span class="px-3 py-1 rounded bg-amber-500/10 border border-amber-500/20 text-amber-500 text-xs font-bold uppercase tracking-wide">Part ${post.series_data.part}</span>
+                </div>
+            ` : `<div class="pt-4"></div>`; // Minimal spacer if no badge needed
+
+            // Title - REMOVED as per user request
+            const titleHtml = '';
+
+
+            // Content
+            let contentHtml = '';
+            const content = getContent(post);
+
+            if (post.type === 'text') {
+                contentHtml = `<div class="px-8 prose prose-invert prose-lg max-w-none text-stone-300 font-serif leading-relaxed whitespace-pre-wrap">${content}</div>`;
+            } else if (post.type === 'image') {
+                if (Array.isArray(content)) {
+                    contentHtml = `<div class="px-0 flex flex-col gap-4">${content.map(url => `<img src="${url}" class="w-full h-auto shadow-2xl cursor-zoom-in hover:brightness-110 transition-all" onclick="openFullscreenMedia('image', '${url}')">`).join('')}</div>`;
+                } else {
+                    contentHtml = `<div class="px-0"><img src="${content}" class="w-full h-auto shadow-2xl cursor-zoom-in hover:brightness-110 transition-all" onclick="openFullscreenMedia('image', '${content}')"></div>`;
+                }
+            } else if (post.type === 'video') {
+                contentHtml = `<div class="px-0 aspect-video bg-black sticky top-0 z-50"><video controls controlsList="nodownload" oncontextmenu="return false;" class="w-full h-full"><source src="${content}" type="video/mp4"></video></div>`;
+            } else if (post.type === 'pdf') {
+                contentHtml = `<div class="pdf-container-${post.id} flex flex-col items-center gap-4 w-full bg-white/5 p-4 rounded-lg min-h-[200px] justify-center">
+                    <div class="text-stone-400 animate-pulse">Loading PDF...</div>
+                </div>`;
+            }
+
+            // Caption
+            const captionHtml = post.caption ? `<div class="px-8 mt-6 text-lg text-stone-400 italic font-serif border-l-2 border-amber-500/30 pl-4 ml-8">${post.caption}</div>` : '';
+
+            // Actions Footer (Like, Comment, Share, Delete) - RESTORED ONLY FOR SERIES PARTS
+            // For single posts, we use the Sidebar. For Series Stacks, we need inline actions per part.
+            // But user said "remove it", then "keep it for series parts".
+            const actionsDiv = document.createElement('div');
+            actionsDiv.className = "post-actions-footer px-8 mt-8 flex items-center justify-between"; // Visible by default for parts? Or hidden until active?
+            // "Remove it... keep it for parts".
+            // Let's make it visible but maybe subject to the "Active" logic if we want.
+            // User previously said "Show only on Active".
+            // So: Hidden by default, show on active.
+            actionsDiv.classList.add('hidden'); // Default state
+
+            if (isSeriesPart) {
+                // Like
+                const isLiked = post.liked;
+                const likeBtn = document.createElement('button');
+                likeBtn.className = `flex items-center gap-2 transition-colors ${isLiked ? 'text-red-500' : 'text-stone-500 hover:text-red-500'}`;
+                likeBtn.innerHTML = `<i data-lucide="heart" class="w-5 h-5 ${isLiked ? 'fill-red-500' : ''}"></i> <span class="font-medium like-count-${post.id}">${post.likes}</span>`;
+                likeBtn.onclick = () => toggleLike(post.id);
+
+                // Comment (Triggers Inline Section)
+                const commentBtn = document.createElement('button');
+                commentBtn.className = "flex items-center gap-2 text-stone-500 hover:text-white transition-colors";
+                commentBtn.innerHTML = `<i data-lucide="message-circle" class="w-5 h-5"></i> <span class="font-medium comment-count-${post.id}">${post.comments ? post.comments.length : 0}</span>`;
+                commentBtn.title = "View Comments";
+                commentBtn.onclick = () => {
+                    const sec = document.getElementById(`inline-comments-${post.id}`);
+                    sec.classList.toggle('hidden');
+                    if (!sec.classList.contains('hidden')) {
+                        // Refresh comments render
+                        renderInlineCommentsList(post, sec.querySelector('.comments-list'));
+                    }
+                };
+
+                // Share
+                const shareBtn = document.createElement('button');
+                shareBtn.className = "text-stone-500 hover:text-white transition-colors";
+                shareBtn.innerHTML = `<i data-lucide="share-2" class="w-5 h-5"></i>`;
+                shareBtn.onclick = () => {
+                    navigator.clipboard.writeText(window.location.origin + window.location.pathname + '?post=' + post.id);
+                    showToast("Link Copied");
+                };
+
+                // Delete (Admin)
+                const deleteBtnWrapper = document.createElement('div');
+                if (state.isAdmin) {
+                    const db = document.createElement('button');
+                    db.className = "ml-auto text-stone-600 hover:text-red-500 transition-colors";
+                    db.innerHTML = `<i data-lucide="trash-2" class="w-5 h-5"></i>`;
+                    db.onclick = () => deletePost(post.id);
+                    deleteBtnWrapper.appendChild(db);
+                }
+
+                const leftActions = document.createElement('div');
+                leftActions.className = "flex items-center gap-6";
+                leftActions.appendChild(likeBtn);
+                leftActions.appendChild(commentBtn);
+                leftActions.appendChild(shareBtn);
+
+                actionsDiv.appendChild(leftActions);
+                if (state.isAdmin) {
+                    actionsDiv.appendChild(deleteBtnWrapper);
+                }
+            }
+
+
+
+            // INLINE COMMENTS SECTION
+            const commentsSection = document.createElement('div');
+            commentsSection.id = `inline-comments-${post.id}`;
+            commentsSection.className = "hidden px-8 mt-6 pt-6 border-t border-white/5 bg-black/20 pb-8";
+
+            // Input Area
+            const inputArea = document.createElement('div');
+            inputArea.className = "flex items-center gap-3 mb-6 relative";
+            // Check auth for input visibility
+            const canComment = state.isAdmin || state.isReader;
+
+            if (canComment) {
+                inputArea.innerHTML = `
+                    <div class="w-8 h-8 rounded-full bg-amber-500/20 flex items-center justify-center text-amber-500 text-xs font-bold">
+                        ${state.isAdmin ? 'A' : (state.readerData ? state.readerData.name[0] : 'U')}
+                    </div>
+                    <div class="flex-1 relative">
+                        <input type="text" placeholder="Add a comment..." class="w-full bg-white/5 border border-white/10 rounded-full px-4 py-2 text-sm text-stone-200 focus:outline-none focus:border-amber-500/50 transition-colors pr-10">
+                        <button class="absolute right-2 top-1/2 -translate-y-1/2 text-stone-400 hover:text-amber-500 p-1" onclick="submitInlineComment(${post.id}, this)">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+            } else {
+                inputArea.innerHTML = `<p class="text-xs text-stone-500 italic w-full text-center">Login to comment.</p>`;
+            }
+
+            // List Area
+            const listArea = document.createElement('div');
+            listArea.className = "comments-list space-y-4";
+
+            commentsSection.appendChild(inputArea);
+            commentsSection.appendChild(listArea);
+
+            wrapper.innerHTML = metaHtml + titleHtml + contentHtml + captionHtml;
+            if (isSeriesPart) {
+                wrapper.appendChild(actionsDiv);
+            }
+            wrapper.appendChild(commentsSection);
+
+            // Trigger PDF Render if needed
+            if (post.type === 'pdf') {
+                // We use a small timeout or just call async to not block the main thread render immediately
+                setTimeout(() => {
+                    const container = wrapper.querySelector(`.pdf-container-${post.id}`);
+                    if (container) renderPdfToContainer(content, container);
+                }, 100);
+            }
+
+            return wrapper;
+        }
+
+        async function renderPdfToContainer(url, container) {
+            try {
+                const loadingTask = pdfjsLib.getDocument(url);
+                const pdf = await loadingTask.promise;
+                container.innerHTML = ''; // Clear loading state
+
+                for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                    const page = await pdf.getPage(pageNum);
+                    const scale = 1.5; // Quality
+                    const viewport = page.getViewport({ scale });
+
+                    const canvas = document.createElement('canvas');
+                    const context = canvas.getContext('2d');
+                    canvas.height = viewport.height;
+                    canvas.width = viewport.width;
+                    canvas.className = "max-w-full h-auto shadow-lg rounded-sm bg-white mb-4 last:mb-0 cursor-pointer hover:shadow-xl transition-shadow";
+                    canvas.onclick = () => openFullscreenMedia('pdf', url);
+
+                    container.appendChild(canvas);
+
+                    // Render
+                    page.render({ canvasContext: context, viewport: viewport });
+                }
+            } catch (err) {
+                console.error("PDF Error:", err);
+                container.innerHTML = `<div class="flex flex-col items-center justify-center gap-2 text-red-400 p-4"><i data-lucide="alert-circle" class="w-8 h-8"></i><span class="text-sm">Failed to load PDF</span></div>`;
+                lucide.createIcons();
+            }
+        }
+
+        function renderInlineCommentsList(post, container) {
+            container.innerHTML = '';
+            const comments = post.comments || [];
+            if (comments.length === 0) {
+                container.innerHTML = '<div class="text-center text-xs text-stone-600 italic">No comments yet.</div>';
+                return;
+            }
+
+            const myComments = JSON.parse(localStorage.getItem('my_comments') || '[]');
+
+            comments.forEach(c => {
+                const d = document.createElement('div');
+                d.className = "flex gap-3 text-sm group";
+                const isOwner = myComments.includes(c.id);
+
+                d.innerHTML = `
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-0.5">
+                            <span class="font-bold text-stone-400 text-xs">${c.user}</span>
+                        </div>
+                        <p class="text-stone-300 leading-relaxed">${c.text}</p>
+                    </div>
+                    ${(state.isAdmin || isOwner) ? `
+                        <button onclick="deleteComment(${c.id})" class="text-stone-600 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity p-1 h-fit">
+                            <i data-lucide="trash-2" class="w-3 h-3"></i>
+                        </button>
+                    ` : ''}
+                 `;
+                container.appendChild(d);
+            });
+            lucide.createIcons();
+        }
+
+        async function submitInlineComment(postId, btn) {
+            const input = btn.previousElementSibling;
+            const text = input.value.trim();
+            if (!text) return;
+
+            const userName = state.isAdmin ? 'Admin' : (state.isReader ? state.readerData.name : 'Guest');
+
+            // Optimistic UI
+            input.value = '';
+
+            const { data, error } = await supabaseClient.from('comments').insert({
+                post_id: postId,
+                content: text,
+                user_name: userName
+            }).select();
+
+            if (data) {
+                const newComment = data[0];
+                // Update Local State
+                const post = state.posts.find(p => p.id === postId);
+                if (post) {
+                    if (!post.comments) post.comments = [];
+                    post.comments.push({ id: newComment.id, user: newComment.user_name, text: newComment.content });
+
+                    // Save ownership
+                    const myComments = JSON.parse(localStorage.getItem('my_comments') || '[]');
+                    myComments.push(newComment.id);
+                    localStorage.setItem('my_comments', JSON.stringify(myComments));
+
+                    // Update UI
+                    const sec = document.getElementById(`inline-comments-${postId}`);
+                    renderInlineCommentsList(post, sec.querySelector('.comments-list'));
+                    document.querySelector(`.comment-count-${postId}`).textContent = post.comments.length;
+
+                    // Update Sidebar if it happens to be showing this post
+                    if (currentOpenPostId === postId) {
+                        updateModalSidebar(post);
+                    }
+                }
+            } else {
+                showToast("Failed to post comment");
+            }
+        }
+
+        function updateModalSidebar(post) { // Update Sidebar
+            currentOpenPostId = post.id;
+            document.getElementById('modal-sidebar-post-title').textContent = post.title;
+            // Date is updated under Author
+            document.getElementById('modal-timestamp').textContent = post.created_at ? new Date(post.created_at).toLocaleDateString('en-GB') : '26/01/2026';
+            document.getElementById('modal-sidebar-caption').textContent = post.caption || '';
+            document.getElementById('modal-likes-count').textContent = post.likes;
+            // Series Logic
+            const seriesBadge = document.getElementById('modal-series-badge');
+            // We don't need the nav list anymore since we have the feed
+            const seriesNav = document.getElementById('modal-series-nav');
+
+            if (post.series_data) {
+                // If we are in "Stacked View" mode, the sidebar must reflect the CURRENTLY FOCUSED post.
+                // updateModalSidebar is called when we click "Comment" on a specific card.
+
+                seriesBadge.innerHTML = `<span class="inline-block px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-500 text-xs font-bold border border-amber-500/20">${post.series_data.name} • Part ${post.series_data.part}</span>`;
+                seriesBadge.classList.remove('hidden');
+
+                // Hide Nav (Legacy)
+                seriesNav.classList.add('hidden');
+
+                // Show Total Views in sidebar? Or Specific Views?
+                // Logic: "for views, all the parts views to gether should count"
+                // So let's calculate total for the SERIES this post belongs to.
+                const sName = post.series_data.name.toLowerCase();
+                const parts = state.posts.filter(p => p.series_data && p.series_data.name.toLowerCase() === sName);
+                const totalViews = parts.reduce((sum, p) => sum + (p.views || 0), 0);
+                document.getElementById('modal-views-count').textContent = totalViews;
+
+            } else {
+                seriesBadge.classList.add('hidden');
+                seriesNav.classList.add('hidden'); // Ensure hidden for non-series posts
+                document.getElementById('modal-views-count').textContent = post.views || 0;
+            }
+
+            // Delete Button visibility
+            const delBtn = document.getElementById('modal-delete-btn');
+            if (state.isAdmin) delBtn.classList.remove('hidden');
+            else delBtn.classList.add('hidden');
+
+            // Reader/Admin Gate Logic for Sidebar
+            const isLoggedIn = state.isAdmin || state.isReader;
+            const gateMsg = document.getElementById('reader-gate-message');
+            const commentInput = document.getElementById('comment-input-area');
+            const actionGateMsg = document.getElementById('action-gate-msg');
+
+            if (isLoggedIn) {
+                gateMsg.classList.add('hidden');
+                commentInput.classList.remove('hidden');
+                actionGateMsg.classList.add('hidden');
+            } else {
+                gateMsg.classList.remove('hidden');
+                commentInput.classList.add('hidden');
+                actionGateMsg.classList.remove('hidden');
+            }
+
+            const list = document.getElementById('modal-comments-list');
+            list.innerHTML = '';
+            if (!post.comments || post.comments.length === 0) list.innerHTML = `<div class="text-center py-8 text-stone-600 text-xs italic">No comments yet.</div>`;
+
+            // Get user's own comments from storage
+            const myComments = JSON.parse(localStorage.getItem('my_comments') || '[]');
+
+            post.comments?.forEach(c => {
+                const d = document.createElement('div');
+                d.className = 'flex items-start justify-between gap-3 text-sm group hover:bg-white/5 p-2 rounded-lg transition-colors';
+
+                const contentHtml = `
+                    <div class="flex-1">
+                        <div class="font-bold text-stone-400 text-xs mb-0.5">${c.user}</div>
+                        <div class="text-stone-300 leading-relaxed">${c.text}</div>
+                    </div>
+                `;
+
+                const isOwner = myComments.includes(c.id);
+                // Allow delete if Admin OR if they own the comment
+                const deleteHtml = (state.isAdmin || isOwner) ? `
+                    <button onclick="deleteComment(${c.id})" class="text-stone-600 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all p-1" title="Delete Comment">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                ` : '';
+
+                d.innerHTML = contentHtml + deleteHtml;
+                list.appendChild(d);
+            });
+
+            // Attach Like Handler
+            const likeBtn = document.getElementById('modal-like-btn');
+            likeBtn.onclick = () => toggleLike(post.id);
+
+            // Allow likes for everyone? Or gated? Prompt says "if they login... access to read any post,link,comment and share".
+            // Likes are usually open, but let's gate "Share" as requested.
+            // Actually, "read any post, link, comment and share" implies those are gated.
+            // I'll gate Share button action.
+
+            // Attach Share Handler
+            const shareBtn = document.getElementById('modal-share-btn');
+            shareBtn.onclick = () => {
+                // Allow sharing for everyone (Guests included) as requested
+                navigator.clipboard.writeText(window.location.origin + window.location.pathname + '?post=' + post.id);
+                showToast('Post Link Copied');
+            };
+
+            updateLikeUI(post.id, post.liked, post.likes);
+            lucide.createIcons();
+        }
+
+        async function deleteComment(commentId) {
+            const myComments = JSON.parse(localStorage.getItem('my_comments') || '[]');
+            const isOwner = myComments.includes(commentId);
+
+            if (!state.isAdmin && !isOwner) return showToast("Unauthorized");
+            if (!confirm("Delete this comment?")) return;
+
+            try {
+                const { error } = await supabaseClient.from('comments').delete().eq('id', commentId);
+                if (error) throw error;
+
+                showToast("Comment deleted");
+
+                // Update Local State
+                const post = state.posts.find(p => p.id === currentOpenPostId);
+                if (post) {
+                    post.comments = post.comments.filter(c => c.id !== commentId);
+                    updateModalSidebar(post);
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("Error deleting comment");
+            }
+        }
+
+        function closePostDetail() {
+            postDetailModal.classList.add('opacity-0', 'pointer-events-none');
+            setTimeout(() => { postDetailModal.classList.add('hidden'); document.getElementById('modal-media-container').innerHTML = ''; }, 300);
+        }
+
+        function filterPosts(type) { state.filter = type; renderFeed(); }
+        function handleSearch(q) { state.searchQuery = q; renderFeed(); }
+        function closeModal() { document.getElementById('create-modal').classList.add('hidden'); }
+        function openModal() { if (!state.isAdmin) return showToast("Unauthorized"); document.getElementById('create-modal').classList.remove('hidden'); updateInputType('text'); }
+        function showToast(msg) { const t = document.getElementById('toast'); document.getElementById('toast-message').textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 3000); }
+        function updateInputType(t) {
+            document.getElementById('text-content-area').classList.toggle('hidden', t !== 'text');
+            document.getElementById('media-upload-area').classList.toggle('hidden', t === 'text');
+            document.getElementById('cover-upload-area').classList.toggle('hidden', (t === 'text' || t === 'image'));
+        }
+        function toggleSeriesInput() {
+            const isChecked = document.getElementById('is-series').checked;
+            document.getElementById('series-input-container').classList.toggle('hidden', !isChecked);
+
+            if (isChecked) {
+                // Populate Datalist
+                const dataList = document.getElementById('existing-series-list');
+                dataList.innerHTML = '';
+                const seriesNames = new Set();
+
+                state.posts.forEach(p => {
+                    if (p.series_data && p.series_data.name) {
+                        seriesNames.add(p.series_data.name);
+                    }
+                });
+
+                seriesNames.forEach(name => {
+                    const option = document.createElement('option');
+                    option.value = name;
+                    dataList.appendChild(option);
+                });
+            }
+        }
+
+        function handleSeriesNameChange(e) {
+            const val = e.target.value.trim().toLowerCase();
+            const partInput = document.getElementById('series-part');
+
+            if (!val) {
+                partInput.value = 1;
+                return;
+            }
+
+            // Find max part for this series
+            let maxPart = 0;
+            state.posts.forEach(p => {
+                if (p.series_data && p.series_data.name.toLowerCase() === val) {
+                    const part = parseInt(p.series_data.part) || 0;
+                    if (part > maxPart) maxPart = part;
+                }
+            });
+
+            partInput.value = maxPart + 1;
+        }
+        function handleFileSelect(input) { document.getElementById('file-name-display').textContent = input.files.length + " files"; }
+        function handleCoverSelect(input) { document.getElementById('cover-name-display').textContent = input.files[0]?.name; }
+
+        // --- Reader Insights Logic ---
+        function openReadersModal() {
+            document.getElementById('readers-modal').classList.remove('hidden');
+            fetchReaders();
+        }
+        function closeReadersModal() {
+            document.getElementById('readers-modal').classList.add('hidden');
+        }
+
+        async function fetchReaders() {
+            if (!state.isAdmin) return showToast("Unauthorized");
+
+            const tbody = document.getElementById('readers-list-body');
+            const loader = document.getElementById('readers-loading');
+
+            tbody.innerHTML = '';
+            loader.classList.remove('hidden');
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from('readers')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (error) throw error;
+
+                if (!data || data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="3" class="px-6 py-8 text-center text-stone-500 italic">No readers found properly.</td></tr>';
+                } else {
+                    tbody.innerHTML = data.map(r => `
+                        <tr class="hover:bg-white/5 transition-colors">
+                            <td class="px-6 py-4 font-bold text-white">${r.name}</td>
+                            <td class="px-6 py-4 font-mono text-amber-500">${r.email}</td>
+                            <td class="px-6 py-4 text-stone-500 text-xs">${new Date(r.created_at).toLocaleString()}</td>
+                            <td class="px-6 py-4 text-stone-400 text-xs">${r.last_login ? new Date(r.last_login).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) : 'Never'}</td>
+                            <td class="px-6 py-4 font-mono text-amber-500 text-center">${r.login_count || 1}</td>
+                        </tr>
+                    `).join('');
+                }
+            } catch (err) {
+                console.error(err);
+                tbody.innerHTML = '<tr><td colspan="3" class="px-6 py-4 text-center text-red-400">Failed to load readers</td></tr>';
+            } finally {
+                loader.classList.add('hidden');
+            }
+        }
+
+        // --- Full Screen Media Logic ---
+        async function openFullscreenMedia(type, content) {
+            const modal = document.getElementById('fullscreen-media-modal');
+            const container = document.getElementById('fullscreen-content');
+            container.innerHTML = '';
+
+            // Show modal IMMEDIATELY
+            modal.classList.remove('hidden');
+            modal.classList.remove('opacity-0'); // Remove fade-in delay
+            document.body.style.overflow = 'hidden';
+
+            if (type === 'image') {
+                const img = document.createElement('img');
+                img.src = content;
+                // Removed animation duration for instant feel, kept fade-in for smoothness if loading
+                img.className = "max-w-full max-h-full object-contain shadow-2xl rounded-lg";
+                container.appendChild(img);
+            } else if (type === 'pdf') {
+                // Custom PDF Renderer using PDF.js
+                // Container for pages
+                const wrapper = document.createElement('div');
+                wrapper.className = "w-full h-full overflow-y-auto flex flex-col items-center gap-4 py-8 custom-scrollbar";
+                // Add padding to avoid overlap with close button
+                wrapper.innerHTML = '<div class="text-white/50 animate-pulse mt-20">Loading PDF...</div>';
+                container.appendChild(wrapper);
+
+                try {
+                    const loadingTask = pdfjsLib.getDocument(content);
+                    const pdf = await loadingTask.promise;
+                    wrapper.innerHTML = ''; // Clear loading
+
+                    for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                        const page = await pdf.getPage(pageNum);
+                        const scale = 1.5; // Good quality reading
+                        const viewport = page.getViewport({ scale });
+
+                        const canvas = document.createElement('canvas');
+                        const context = canvas.getContext('2d');
+                        canvas.height = viewport.height;
+                        canvas.width = viewport.width;
+                        // Style: standard white page, shadow, rounded. Background behind is modal dim.
+                        canvas.className = "max-w-full md:max-w-3xl h-auto shadow-2xl bg-white mb-2";
+
+                        wrapper.appendChild(canvas);
+
+                        await page.render({ canvasContext: context, viewport: viewport }).promise;
+                    }
+                } catch (err) {
+                    console.error("Full PDF Render Error:", err);
+                    wrapper.innerHTML = `<div class="text-red-400 mt-20">Failed to load PDF. ${err.message}</div>`;
+                }
+            }
+
+            lucide.createIcons();
+        }
+
+        function closeFullscreenMedia() {
+            const modal = document.getElementById('fullscreen-media-modal');
+            modal.classList.add('opacity-0');
+            // Restore body scroll
+            document.body.style.overflow = '';
+
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                document.getElementById('fullscreen-content').innerHTML = '';
+            }, 300);
+        }
+
+        // Close on escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeFullscreenMedia();
+        });
+
+        // Init
+        initAuth();
+        fetchPosts();
+
+    </script>
+</body>
+
+</html>
